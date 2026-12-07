@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>₹5L Portfolio & Sleeve Explorer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-soft: #e2e8f0;
+      --accent: #0d9488;
+      --accent-soft: rgba(13, 148, 136, 0.12);
+    }
+
+    html.dark {
+      --bg-page: #090d16;
+      --bg-card: #111827;
+      --bg-subtle: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-soft: #1f2937;
+      --accent: #2dd4bf;
+      --accent-soft: rgba(45, 212, 191, 0.14);
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.06);
+    }
+
+    html.dark .card {
+      box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.45);
+    }
+
+    .subtle-box {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+    }
+
+    .slice-path {
+      cursor: pointer;
+      transition: transform 0.18s ease, opacity 0.18s ease, filter 0.18s ease;
+      transform-origin: 180px 180px;
+    }
+
+    .slice-path:hover {
+      opacity: 0.92;
+      filter: brightness(1.06);
+    }
+
+    /* Custom subtle scrollbar for holdings list */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-teal-500/20 selection:text-teal-500">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <!-- Top Header Bar -->
+    <header class="card p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-teal-500/10 text-teal-600 dark:text-teal-300 mb-2">
+          <span>Interactive Client-Side Portfolio Model</span>
+          <span>•</span>
+          <span>15–16 Stock Sweet Spot</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">₹5L Portfolio &amp; Sleeve Explorer</h1>
+        <p class="text-sm text-[var(--text-muted)] mt-1">
+          Click any doughnut sector or individual holding to inspect its split, edit amounts live, adjust Financials, and export or host anywhere.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button id="btnPreset15" type="button" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-teal-600 hover:bg-teal-500 text-white shadow-sm transition cursor-pointer">
+          15-Stock Core + ₹50k Reserve
+        </button>
+        <button id="btnPreset12" type="button" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold subtle-box hover:border-teal-500/50 transition cursor-pointer">
+          12-Stock Concentrated
+        </button>
+        <button id="btnReset" type="button" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold subtle-box hover:border-teal-500/50 transition cursor-pointer">
+          Reset Default
+        </button>
+        <button id="btnDownloadHtml" type="button" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 transition cursor-pointer">
+          Export HTML Snapshot
+        </button>
+        <button id="btnThemeToggle" type="button" aria-label="Toggle dark or light mode" class="p-2.5 rounded-xl subtle-box hover:border-teal-500/50 transition cursor-pointer" title="Toggle Light/Dark Theme">
+          <span id="themeIcon" class="text-base">🌙</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Status Banner (No alert() used anywhere) -->
+    <div id="statusBanner" class="hidden rounded-xl px-4 py-3 text-xs sm:text-sm font-medium border border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-200 flex items-center justify-between gap-3">
+      <span id="statusMessage">Updated.</span>
+      <button id="btnDismissBanner" type="button" class="text-xs underline opacity-80 hover:opacity-100 cursor-pointer">Dismiss</button>
+    </div>
+
+    <!-- Top KPI Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="card p-4 sm:p-5">
+        <p class="text-xs font-medium text-[var(--text-muted)] uppercase tracking-wider">Total Portfolio Corpus</p>
+        <p id="kpiTotal" class="text-xl sm:text-2xl font-extrabold mt-1">₹5,00,000</p>
+        <p id="kpiTotalSub" class="text-xs text-[var(--text-muted)] mt-1">Direct Equity + ETFs + Penny Sleeve</p>
+      </div>
+      <div class="card p-4 sm:p-5">
+        <p class="text-xs font-medium text-[var(--text-muted)] uppercase tracking-wider">Active Core Stocks</p>
+        <p id="kpiStockCount" class="text-xl sm:text-2xl font-extrabold mt-1 text-teal-600 dark:text-teal-400">15 Stocks</p>
+        <p id="kpiAvgPosition" class="text-xs text-[var(--text-muted)] mt-1">Avg ₹30,000 per stock (₹4,50,000)</p>
+      </div>
+      <div class="card p-4 sm:p-5">
+        <p class="text-xs font-medium text-[var(--text-muted)] uppercase tracking-wider">ETF Sleeve (8.5%)</p>
+        <p id="kpiEtf" class="text-xl sm:text-2xl font-extrabold mt-1">₹42,500</p>
+        <p class="text-xs text-[var(--text-muted)] mt-1">Nifty 50 / Flexi / Gold-Silver ETFs</p>
+      </div>
+      <div class="card p-4 sm:p-5">
+        <p class="text-xs font-medium text-[var(--text-muted)] uppercase tracking-wider">Penny / Micro Sleeve (1.5%)</p>
+        <p id="kpiPenny" class="text-xl sm:text-2xl font-extrabold mt-1 text-amber-600 dark:text-amber-400">₹7,500</p>
+        <p class="text-xs text-[var(--text-muted)] mt-1">Capped at 1.5% of ₹5L total corpus</p>
+      </div>
+    </section>
+
+    <!-- Main 12-Column Interactive Grid -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left 5 Columns: Interactive Doughnut Chart + Quick Financials Controller -->
+      <div class="lg:col-span-5 space-y-6">
+        <section class="card p-5 sm:p-6">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-lg font-bold">Interactive Allocation Doughnut</h2>
+              <p class="text-xs text-[var(--text-muted)]">Click any slice to lock/inspect that sector or sleeve</p>
+            </div>
+            <button id="btnClearSelection" type="button" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg subtle-box hover:border-teal-500/50 transition cursor-pointer">
+              Show All Sectors
+            </button>
+          </div>
+
+          <!-- Responsive SVG Doughnut -->
+          <div class="relative w-full max-w-[360px] mx-auto my-2">
+            <svg id="doughnutSvg" viewBox="0 0 360 360" class="w-full h-auto select-none" role="img" aria-label="Interactive Portfolio Allocation Doughnut Chart">
+              <g id="doughnutSlices"></g>
+              <!-- Center Readout Circle -->
+              <circle cx="180" cy="180" r="102" fill="var(--bg-card)" stroke="var(--border-soft)" stroke-width="1.5" />
+              <text id="centerKicker" x="180" y="156" text-anchor="middle" fill="#64748b" font-size="11" font-weight="600" letter-spacing="0.06em">TOTAL CORPUS</text>
+              <text id="centerValue" x="180" y="185" text-anchor="middle" fill="currentColor" font-size="23" font-weight="800">₹5,00,000</text>
+              <text id="centerSub" x="180" y="207" text-anchor="middle" fill="#0d9488" font-size="12" font-weight="700">100.0% Allocated</text>
+            </svg>
+          </div>
+
+          <!-- Sector Legend Pills -->
+          <div id="sectorLegend" class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4"></div>
+        </section>
+
+        <!-- Financials Sleeve Quick Adjuster -->
+        <section class="card p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold">Financials Sleeve Fine-Tuner</h2>
+              <p class="text-xs text-[var(--text-muted)]">Adjust Financials target weight (20%–35%) &amp; rebalance equity</p>
+            </div>
+            <span id="finWeightBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-500/10 text-blue-600 dark:text-blue-300">25.0%</span>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-medium mb-1.5">
+              <span>Financials Target (% of ₹5L)</span>
+              <span id="finAmountLabel" class="font-bold">₹1,25,000</span>
+            </div>
+            <input id="finSlider" type="range" min="15" max="35" step="1" value="25" class="w-full accent-teal-600 cursor-pointer" />
+            <div class="flex justify-between text-[11px] text-[var(--text-muted)] mt-1">
+              <span>15% (₹75k)</span>
+              <span>25% (₹1.25L)</span>
+              <span>35% (₹1.75L)</span>
+            </div>
+          </div>
+
+          <div class="subtle-box p-3 text-xs space-y-1.5">
+            <div class="flex justify-between">
+              <span class="text-[var(--text-muted)]">ETF Sleeve (Fixed Target):</span>
+              <span class="font-semibold">₹42,500 (8.5%)</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[var(--text-muted)]">Penny / Micro-Cap Sleeve:</span>
+              <span class="font-semibold text-amber-600 dark:text-amber-400">₹7,500 (1.5%)</span>
+            </div>
+            <div class="flex justify-between pt-1 border-t border-[var(--border-soft)]">
+              <span class="text-[var(--text-muted)]">Combined Reserves:</span>
+              <span class="font-bold">₹50,000 (10.0%)</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right 7 Columns: Selected Detail Breakdown Card + Interactive Holdings & Sleeve Editor -->
+      <div class="lg:col-span-7 space-y-6">
+        <!-- Dynamic Selection Detail Card -->
+        <section id="detailCard" class="card p-5 sm:p-6">
+          <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[var(--border-soft)]">
+            <div>
+              <span id="detailBadge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-500/10 text-teal-600 dark:text-teal-300 mb-1.5">
+                Sector Breakdown
+              </span>
+              <h2 id="detailTitle" class="text-xl font-extrabold">Financials Sleeve</h2>
+              <p id="detailSubtitle" class="text-xs sm:text-sm text-[var(--text-muted)] mt-0.5">
+                Click any holding row below to inspect its exact role, share, and thesis.
+              </p>
+            </div>
+            <div class="text-right">
+              <p id="detailAmount" class="text-2xl font-extrabold">₹1,25,000</p>
+              <p id="detailShare" class="text-xs font-semibold text-teal-600 dark:text-teal-400">25.0% of ₹5,00,000</p>
+            </div>
+          </div>
+
+          <!-- Holding Focus Box (updates when a holding is clicked) -->
+          <div id="holdingFocusBox" class="mt-4 subtle-box p-4 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span id="focusTicker" class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900">HDFCBANK</span>
+                <span id="focusName" class="text-sm font-bold">HDFC Bank Ltd</span>
+                <span id="focusCapTag" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 font-medium">Large Cap</span>
+              </div>
+              <span id="focusAllocation" class="text-sm font-extrabold text-teal-600 dark:text-teal-400">₹55,000 (11.0%)</span>
+            </div>
+            <p id="focusThesis" class="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
+              Core private-sector lending anchor with improving post-merger deposit granularity and steady compounding scale.
+            </p>
+          </div>
+
+          <!-- Clickable Holdings Split inside Selected Sector -->
+          <div class="mt-4">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                Holdings Split in Selected Sleeve (Click to Inspect • Edit ₹ Live)
+              </h3>
+              <button id="btnAddHolding" type="button" class="text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline cursor-pointer">
+                + Add Holding to Sleeve
+              </button>
+            </div>
+            <div id="selectedHoldingsList" class="space-y-2 max-h-[340px] overflow-y-auto custom-scroll pr-1"></div>
+          </div>
+        </section>
+
+        <!-- Full Portfolio Sleeves Overview & Customizer -->
+        <section class="card p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-bold">All Sleeves &amp; Custom Amount Editor</h2>
+              <p class="text-xs text-[var(--text-muted)]">Edit any sleeve's rupee allocation directly; everything recalculates client-side</p>
+            </div>
+            <div class="text-xs font-semibold">
+              Sum of Sleeves: <span id="sumSleevesDisplay" class="font-extrabold text-teal-600 dark:text-teal-400">₹5,00,000</span>
+            </div>
+          </div>
+
+          <div id="allSleevesEditor" class="space-y-2.5"></div>
+        </section>
+
+        <!-- Hosting & Persistence Guide Card -->
+        <section class="card p-5 sm:p-6 space-y-3">
+          <h2 class="text-base font-bold">How to Save &amp; Host This Dashboard Permanently</h2>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div class="subtle-box p-3.5 space-y-1">
+              <p class="font-bold text-sm">1. Local File + Auto-Save</p>
+              <p class="text-[var(--text-muted)] leading-relaxed">
+                Every edit automatically saves to your browser's <code class="font-mono">localStorage</code>, and <strong>Export HTML Snapshot</strong> downloads a standalone file you can open offline anytime.
+              </p>
+            </div>
+            <div class="subtle-box p-3.5 space-y-1">
+              <p class="font-bold text-sm">2. Free GitHub Pages</p>
+              <p class="text-[var(--text-muted)] leading-relaxed">
+                Create a free GitHub repo, upload this file as <code class="font-mono">index.html</code>, go to <strong>Settings → Pages</strong>, and publish from main branch for a permanent link.
+              </p>
+            </div>
+            <div class="subtle-box p-3.5 space-y-1">
+              <p class="font-bold text-sm">3. Free Netlify Drop</p>
+              <p class="text-[var(--text-muted)] leading-relaxed">
+                Put <code class="font-mono">index.html</code> inside a folder, drag-and-drop it onto Netlify Drop, and get an instant live URL in seconds with zero build setup.
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'r5l_portfolio_sleeve_explorer_v1';
+      const THEME_KEY = 'r5l_portfolio_theme_v1';
+
+      // Default 15-stock core + ₹42,500 ETF sleeve + ₹7,500 (1.5%) penny/micro-cap sleeve = ₹5,00,000
+      function createDefaultState() {
+        return {
+          selectedCategoryId: 'financials',
+          selectedHoldingId: 'hdfcbank',
+          categories: [
+            {
+              id: 'financials',
+              name: 'Financials',
+              color: '#0d9488',
+              role: 'Core private-sector lending & SIP/AMC compounding anchor (25% default target)',
+              holdings: [
+                {
+                  id: 'hdfcbank',
+                  ticker: 'HDFCBANK',
+                  name: 'HDFC Bank',
+                  cap: 'Large Cap',
+                  amount: 55000,
+                  thesis: 'Core private bank anchor with improving deposit granularity and steady multi-year compounding.'
+                },
+                {
+                  id: 'icicibank',
+                  ticker: 'ICICIBANK',
+                  name: 'ICICI Bank',
+                  cap: 'Large Cap',
+                  amount: 45000,
+                  thesis: 'High-execution private bank with strong ROE, healthy asset quality, and disciplined growth.'
+                },
+                {
+                  id: 'sbifunds',
+                  ticker: 'SBIFUNDS',
+                  name: 'SBI Funds / AMC',
+                  cap: 'Large/Mid Cap',
+                  amount: 25000,
+                  thesis: 'Asset-light recurring fee business riding India’s structural mutual fund & SIP expansion.'
+                }
+              ]
+            },
+            {
+              id: 'fmcg',
+              name: 'FMCG / Staples',
+              color: '#2563eb',
+              role: 'Defensive cash flows, beverage volume growth & high-ROCE personal care',
+              holdings: [
+                {
+                  id: 'itc',
+                  ticker: 'ITC',
+                  name: 'ITC Ltd',
+                  cap: 'Large Cap',
+                  amount: 30000,
+                  thesis: 'Strong cash generation, healthy dividend yield, and steady FMCG/staples resilience.'
+                },
+                {
+                  id: 'vbl',
+                  ticker: 'VBL',
+                  name: 'Varun Beverages',
+                  cap: 'Large Cap',
+                  amount: 22000,
+                  thesis: 'High-growth beverage distribution compounder with strong seasonal and international expansion.'
+                },
+                {
+                  id: 'colpal',
+                  ticker: 'COLPAL',
+                  name: 'Colgate-Palmolive India',
+                  cap: 'Large Cap',
+                  amount: 18000,
+                  thesis: 'High-ROCE oral-care franchise with strong pricing power and clean balance sheet.'
+                }
+              ]
+            },
+            {
+              id: 'healthcare',
+              name: 'Healthcare',
+              color: '#10b981',
+              role: 'Specialty/EM pharma & asset-light consumer healthcare ballast',
+              holdings: [
+                {
+                  id: 'sunpharma',
+                  ticker: 'SUNPHARMA',
+                  name: 'Sun Pharma',
+                  cap: 'Large Cap',
+                  amount: 22000,
+                  thesis: 'Scale leader across specialty and domestic/global formulations with durable margins.'
+                },
+                {
+                  id: 'caplipoint',
+                  ticker: 'CAPLIPOINT',
+                  name: 'Caplin Point Labs',
+                  cap: 'Small/Mid Cap',
+                  amount: 15000,
+                  thesis: 'Cash-rich emerging-market pharma niche with strong return ratios and low leverage.'
+                },
+                {
+                  id: 'sanoficonr',
+                  ticker: 'SANOFICONR',
+                  name: 'Sanofi Consumer Healthcare',
+                  cap: 'Small/Mid Cap',
+                  amount: 13000,
+                  thesis: 'Asset-light OTC consumer health brands delivering high capital efficiency.'
+                }
+              ]
+            },
+            {
+              id: 'discretionary',
+              name: 'Consumer Discretionary',
+              color: '#8b5cf6',
+              role: 'Auto/tractor demand, clean-air/ride components & ethnic wear franchise',
+              holdings: [
+                {
+                  id: 'mm',
+                  ticker: 'M&M',
+                  name: 'Mahindra & Mahindra',
+                  cap: 'Large Cap',
+                  amount: 30000,
+                  thesis: 'Dual engine in SUVs and farm tractors with strong operating leverage and cash flow.'
+                },
+                {
+                  id: 'tennind',
+                  ticker: 'TENNIND',
+                  name: 'Tenneco Clean Air',
+                  cap: 'Mid Cap',
+                  amount: 20000,
+                  thesis: 'High-ROCE emission & ride-control component supplier aligned with tightening norms.'
+                },
+                {
+                  id: 'manyavar',
+                  ticker: 'MANYAVAR',
+                  name: 'Vedant Fashions (Manyavar)',
+                  cap: 'Mid Cap',
+                  amount: 20000,
+                  thesis: 'Debt-free celebration & wedding-wear franchise with strong retail operating margins.'
+                }
+              ]
+            },
+            {
+              id: 'materials_ind',
+              name: 'Materials & Industrials',
+              color: '#f97316',
+              role: 'De-leveraged metals, aluminium & high-ROCE industrial machinery',
+              holdings: [
+                {
+                  id: 'jsl',
+                  ticker: 'JSL',
+                  name: 'Jindal Stainless',
+                  cap: 'Mid/Large Cap',
+                  amount: 25000,
+                  thesis: 'Stainless steel leader with improved balance sheet discipline and export/domestic demand.'
+                },
+                {
+                  id: 'nationalum',
+                  ticker: 'NATIONALUM',
+                  name: 'NALCO',
+                  cap: 'Mid/Large Cap',
+                  amount: 22000,
+                  thesis: 'Integrated bauxite-to-aluminium cost advantage with strong cash generation and dividends.'
+                },
+                {
+                  id: 'lcl',
+                  ticker: 'LCL',
+                  name: 'Lohia Corp',
+                  cap: 'Small/Mid Cap',
+                  amount: 18000,
+                  thesis: 'High-ROCE woven-plastic & technical textile machinery niche with healthy order visibility.'
+                }
+              ]
+            },
+            {
+              id: 'comm_it_utils',
+              name: 'Comm., IT & Utilities',
+              color: '#06b6d4',
+              role: 'IT cash/dividends, power T&D infrastructure, visa services & content platform',
+              holdings: [
+                {
+                  id: 'infy',
+                  ticker: 'INFY',
+                  name: 'Infosys',
+                  cap: 'Large Cap',
+                  amount: 20000,
+                  thesis: 'High-ROCE global IT services & digital transformation anchor with strong cash returns.'
+                },
+                {
+                  id: 'transraill',
+                  ticker: 'TRANSRAILL',
+                  name: 'Transrail Lighting',
+                  cap: 'Small/Mid Cap',
+                  amount: 15000,
+                  thesis: 'Power transmission & distribution EPC/towers play benefiting from grid capex.'
+                },
+                {
+                  id: 'bls',
+                  ticker: 'BLS',
+                  name: 'BLS International',
+                  cap: 'Small/Mid Cap',
+                  amount: 12500,
+                  thesis: 'Asset-light visa & consular outsourcing model with high ROE and global reach.'
+                },
+                {
+                  id: 'mpsltd',
+                  ticker: 'MPSLTD',
+                  name: 'MPS Ltd',
+                  cap: 'Small Cap',
+                  amount: 12500,
+                  thesis: 'High-ROCE publishing & learning platform play selected for the communication/media swap.'
+                }
+              ]
+            },
+            {
+              id: 'etf_sleeve',
+              name: 'ETF Sleeve (8.5%)',
+              color: '#6366f1',
+              role: 'Core index & diversifier ETFs (₹42,500 target = 8.5% of ₹5,00,000)',
+              holdings: [
+                {
+                  id: 'nifty50_etf',
+                  ticker: 'NIFTYBEES',
+                  name: 'Nifty 50 ETF (Core Index)',
+                  cap: 'Index ETF',
+                  amount: 22500,
+                  thesis: 'Low-cost broad large-cap Indian index anchor to reduce single-stock execution risk.'
+                },
+                {
+                  id: 'gold_silver_etf',
+                  ticker: 'GOLDBEES',
+                  name: 'Gold / Multi-Asset ETF',
+                  cap: 'Commodity ETF',
+                  amount: 20000,
+                  thesis: 'Macro & currency/inflation hedge held alongside equity compounders.'
+                }
+              ]
+            },
+            {
+              id: 'penny_sleeve',
+              name: 'Penny / Micro-Cap (1.5%)',
+              color: '#eab308',
+              role: 'High-risk speculative sandbox strictly capped at ₹7,500 (1.5% of ₹5,00,000)',
+              holdings: [
+                {
+                  id: 'penny_sandbox_1',
+                  ticker: 'MICRO-A',
+                  name: 'Micro-Cap Idea #1 (Strictly Capped)',
+                  cap: 'Micro / Penny',
+                  amount: 4000,
+                  thesis: 'Small position size ensures even a total write-off has minimal impact on the ₹5L corpus.'
+                },
+                {
+                  id: 'penny_sandbox_2',
+                  ticker: 'MICRO-B',
+                  name: 'Micro-Cap Idea #2 (Strictly Capped)',
+                  cap: 'Micro / Penny',
+                  amount: 3500,
+                  thesis: 'Second speculative micro-cap slot; enforce strict position ceiling and liquidity checks.'
+                }
+              ]
+            }
+          ]
+        };
+      }
+
+      // 12-Stock Concentrated Preset (₹4,50,000 across 12 higher-conviction picks + ₹42,500 ETFs + ₹7,500 Penny)
+      function create12StockPreset() {
+        const base = createDefaultState();
+        const keepMap = {
+          financials: ['hdfcbank', 'icicibank', 'sbifunds'],
+          fmcg: ['itc', 'vbl'],
+          healthcare: ['sunpharma', 'caplipoint'],
+          discretionary: ['mm', 'tennind'],
+          materials_ind: ['jsl', 'nationalum'],
+          comm_it_utils: ['infy'],
+          etf_sleeve: ['nifty50_etf', 'gold_silver_etf'],
+          penny_sleeve: ['penny_sandbox_1', 'penny_sandbox_2']
+        };
+
+        base.categories.forEach((cat) => {
+          const allowed = keepMap[cat.id] || [];
+          cat.holdings = cat.holdings.filter((h) => allowed.includes(h.id));
+        });
+
+        // Reallocate ₹4,50,000 cleanly across the 12 core stocks
+        const targetAmounts = {
+          hdfcbank: 65000,
+          icicibank: 60000,
+          sbifunds: 30000,
+          itc: 35000,
+          vbl: 30000,
+          sunpharma: 30000,
+          caplipoint: 20000,
+          mm: 40000,
+          tennind: 25000,
+          jsl: 35000,
+          nationalum: 30000,
+          infy: 40000,
+          nifty50_etf: 22500,
+          gold_silver_etf: 20000,
+          penny_sandbox_1: 4000,
+          penny_sandbox_2: 3500
+        };
+
+        base.categories.forEach((cat) => {
+          cat.holdings.forEach((h) => {
+            if (targetAmounts[h.id] !== undefined) h.amount = targetAmounts[h.id];
+          });
+        });
+
+        base.selectedCategoryId = 'financials';
+        base.selectedHoldingId = 'hdfcbank';
+        return base;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed.categories) || parsed.categories.length === 0) {
+            return createDefaultState();
+          }
+          return parsed;
+        } catch (err) {
+          console.error('Failed to load saved state:', err);
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Failed to save state:', err);
+        }
+      }
+
+      function showBanner(msg) {
+        const banner = document.getElementById('statusBanner');
+        const text = document.getElementById('statusMessage');
+        if (!banner || !text) return;
+        text.textContent = msg;
+        banner.classList.remove('hidden');
+      }
+
+      function formatINR(num) {
+        const safe = Number.isFinite(num) ? Math.round(num) : 0;
+        return '₹' + safe.toLocaleString('en-IN');
+      }
+
+      function getCategoryTotal(cat) {
+        return cat.holdings.reduce((sum, h) => sum + (Number(h.amount) || 0), 0);
+      }
+
+      function getGrandTotal() {
+        return state.categories.reduce((sum, cat) => sum + getCategoryTotal(cat), 0);
+      }
+
+      function getCoreStockCount() {
+        return state.categories
+          .filter((c) => c.id !== 'etf_sleeve' && c.id !== 'penny_sleeve')
+          .reduce((sum, c) => sum + c.holdings.length, 0);
+      }
+
+      function getCoreStockTotal() {
+        return state.categories
+          .filter((c) => c.id !== 'etf_sleeve' && c.id !== 'penny_sleeve')
+          .reduce((sum, c) => sum + getCategoryTotal(c), 0);
+      }
+
+      let state = loadState();
+
+      // Polar-to-Cartesian SVG helper
+      function polarToCartesian(cx, cy, r, angleInDegrees) {
+        const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0;
+        return {
+          x: cx + r * Math.cos(angleInRadians),
+          y: cy + r * Math.sin(angleInRadians)
+        };
+      }
+
+      // Build annular doughnut slice SVG path
+      function describeDonutSlice(cx, cy, outerR, innerR, startAngle, endAngle) {
+        // Clamp full circle to avoid zero-length arc bug
+        const sweep = Math.min(359.999, Math.max(0.01, endAngle - startAngle));
+        const actualEnd = startAngle + sweep;
+
+        const outerStart = polarToCartesian(cx, cy, outerR, actualEnd);
+        const outerEnd = polarToCartesian(cx, cy, outerR, startAngle);
+        const innerStart = polarToCartesian(cx, cy, innerR, actualEnd);
+        const innerEnd = polarToCartesian(cx, cy, innerR, startAngle);
+        const largeArcFlag = sweep > 180 ? '1' : '0';
+
+        return [
+          'M', outerStart.x.toFixed(2), outerStart.y.toFixed(2),
+          'A', outerR, outerR, 0, largeArcFlag, 0, outerEnd.x.toFixed(2), outerEnd.y.toFixed(2),
+          'L', innerEnd.x.toFixed(2), innerEnd.y.toFixed(2),
+          'A', innerR, innerR, 0, largeArcFlag, 1, innerStart.x.toFixed(2), innerStart.y.toFixed(2),
+          'Z'
+        ].join(' ');
+      }
+
+      function renderDoughnut(grandTotal) {
+        const slicesGroup = document.getElementById('doughnutSlices');
+        const legendEl = document.getElementById('sectorLegend');
+        slicesGroup.innerHTML = '';
+        legendEl.innerHTML = '';
+
+        const total = grandTotal > 0 ? grandTotal : 1;
+        let currentAngle = 0;
+
+        state.categories.forEach((cat) => {
+          const val = getCategoryTotal(cat);
+          const pct = (val / total) * 100;
+          const sliceAngle = (val / total) * 360;
+          const isSelected = state.selectedCategoryId === cat.id;
+
+          if (val > 0) {
+            const pathData = describeDonutSlice(180, 180, isSelected ? 156 : 150, 102, currentAngle, currentAngle + sliceAngle);
+            const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            pathEl.setAttribute('d', pathData);
+            pathEl.setAttribute('fill', cat.color);
+            pathEl.setAttribute('stroke', 'var(--bg-card)');
+            pathEl.setAttribute('stroke-width', '2.5');
+            pathEl.setAttribute('class', 'slice-path');
+            pathEl.style.opacity = state.selectedCategoryId && !isSelected ? '0.55' : '1';
+            pathEl.addEventListener('click', () => {
+              state.selectedCategoryId = cat.id;
+              if (cat.holdings.length > 0 && !cat.holdings.some((h) => h.id === state.selectedHoldingId)) {
+                state.selectedHoldingId = cat.holdings[0].id;
+              }
+              saveState();
+              renderAll();
+            });
+            slicesGroup.appendChild(pathEl);
+          }
+
+          currentAngle += sliceAngle;
+
+          // Legend pill
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = `flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-xs border transition cursor-pointer ${
+            isSelected
+              ? 'border-teal-500 bg-teal-500/10 font-bold'
+              : 'border-[var(--border-soft)] bg-[var(--bg-subtle)]/60 hover:border-teal-500/40'
+          }`;
+          pill.innerHTML = `
+            <span class="flex items-center gap-2 truncate">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cat.color}"></span>
+              <span class="truncate">${cat.name}</span>
+            </span>
+            <span class="font-semibold shrink-0">${pct.toFixed(1)}%</span>
+          `;
+          pill.addEventListener('click', () => {
+            state.selectedCategoryId = cat.id;
+            if (cat.holdings.length > 0 && !cat.holdings.some((h) => h.id === state.selectedHoldingId)) {
+              state.selectedHoldingId = cat.holdings[0].id;
+            }
+            saveState();
+            renderAll();
+          });
+          legendEl.appendChild(pill);
+        });
+
+        // Update SVG Center Readout
+        const selectedCat = state.categories.find((c) => c.id === state.selectedCategoryId);
+        const centerKicker = document.getElementById('centerKicker');
+        const centerValue = document.getElementById('centerValue');
+        const centerSub = document.getElementById('centerSub');
+
+        if (selectedCat) {
+          const selVal = getCategoryTotal(selectedCat);
+          const selPct = total > 0 ? (selVal / total) * 100 : 0;
+          centerKicker.textContent = selectedCat.name.toUpperCase().slice(0, 18);
+          centerValue.textContent = formatINR(selVal);
+          centerSub.textContent = `${selPct.toFixed(1)}% of Portfolio`;
+        } else {
+          centerKicker.textContent = 'TOTAL CORPUS';
+          centerValue.textContent = formatINR(grandTotal);
+          centerSub.textContent = `${getCoreStockCount()} Stocks + ETF/Penny`;
+        }
+      }
+
+      function renderDetailCard(grandTotal) {
+        const cat = state.categories.find((c) => c.id === state.selectedCategoryId) || state.categories[0];
+        if (!cat) return;
+
+        const catTotal = getCategoryTotal(cat);
+        const catPct = grandTotal > 0 ? (catTotal / grandTotal) * 100 : 0;
+
+        document.getElementById('detailBadge').textContent = `Sleeve • ${cat.holdings.length} Holding${cat.holdings.length === 1 ? '' : 's'}`;
+        document.getElementById('detailTitle').textContent = cat.name;
+        document.getElementById('detailSubtitle').textContent = cat.role;
+        document.getElementById('detailAmount').textContent = formatINR(catTotal);
+        document.getElementById('detailShare').textContent = `${catPct.toFixed(1)}% of ${formatINR(grandTotal)}`;
+
+        let activeHolding = cat.holdings.find((h) => h.id === state.selectedHoldingId) || cat.holdings[0];
+        if (activeHolding) {
+          state.selectedHoldingId = activeHolding.id;
+          const hPct = grandTotal > 0 ? ((Number(activeHolding.amount) || 0) / grandTotal) * 100 : 0;
+          document.getElementById('focusTicker').textContent = activeHolding.ticker;
+          document.getElementById('focusName').textContent = activeHolding.name;
+          document.getElementById('focusCapTag').textContent = activeHolding.cap;
+          document.getElementById('focusAllocation').textContent = `${formatINR(activeHolding.amount)} (${hPct.toFixed(1)}%)`;
+          document.getElementById('focusThesis').textContent = activeHolding.thesis;
+        }
+
+        const listEl = document.getElementById('selectedHoldingsList');
+        listEl.innerHTML = '';
+
+        cat.holdings.forEach((h) => {
+          const isActive = activeHolding && activeHolding.id === h.id;
+          const hPct = grandTotal > 0 ? ((Number(h.amount) || 0) / grandTotal) * 100 : 0;
+          const row = document.createElement('div');
+          row.className = `flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl border transition cursor-pointer ${
+            isActive
+              ? 'border-teal-500 bg-teal-500/10'
+              : 'border-[var(--border-soft)] bg-[var(--bg-subtle)]/50 hover:border-teal-500/40'
+          }`;
+
+          row.innerHTML = `
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-xs px-2 py-0.5 rounded bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900">${h.ticker}</span>
+                <span class="font-semibold text-sm truncate">${h.name}</span>
+                <span class="text-[11px] text-[var(--text-muted)]">${h.cap}</span>
+              </div>
+              <p class="text-xs text-[var(--text-muted)] truncate mt-0.5">${h.thesis}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+              <span class="text-xs font-semibold text-[var(--text-muted)]">${hPct.toFixed(1)}%</span>
+              <input
+                type="number"
+                min="0"
+                step="500"
+                value="${Number(h.amount) || 0}"
+                aria-label="Allocation in rupees for ${h.ticker}"
+                class="w-28 px-2.5 py-1.5 rounded-lg text-xs font-bold text-right bg-[var(--bg-card)] border border-[var(--border-soft)] focus:outline-none focus:border-teal-500"
+              />
+              <button type="button" title="Remove holding" class="px-2 py-1.5 rounded-lg text-xs text-rose-500 hover:bg-rose-500/10 cursor-pointer">✕</button>
+            </div>
+          `;
+
+          row.addEventListener('click', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
+            state.selectedHoldingId = h.id;
+            saveState();
+            renderAll();
+          });
+
+          const inputEl = row.querySelector('input');
+          inputEl.addEventListener('click', (e) => e.stopPropagation());
+          inputEl.addEventListener('change', (e) => {
+            const nextVal = Math.max(0, Number(e.target.value) || 0);
+            h.amount = nextVal;
+            state.selectedHoldingId = h.id;
+            saveState();
+            renderAll();
+          });
+
+          const removeBtn = row.querySelector('button');
+          removeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (cat.holdings.length <= 1) {
+              showBanner('Keep at least one holding in the sleeve or adjust its amount to ₹0.');
+              return;
+            }
+            cat.holdings = cat.holdings.filter((item) => item.id !== h.id);
+            if (state.selectedHoldingId === h.id) {
+              state.selectedHoldingId = cat.holdings[0].id;
+            }
+            saveState();
+            renderAll();
+            showBanner(`Removed ${h.ticker} from ${cat.name}.`);
+          });
+
+          listEl.appendChild(row);
+        });
+      }
+
+      function renderAllSleevesEditor(grandTotal) {
+        const container = document.getElementById('allSleevesEditor');
+        container.innerHTML = '';
+
+        state.categories.forEach((cat) => {
+          const val = getCategoryTotal(cat);
+          const pct = grandTotal > 0 ? (val / grandTotal) * 100 : 0;
+          const isSelected = state.selectedCategoryId === cat.id;
+
+          const item = document.createElement('div');
+          item.className = `flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl border ${
+            isSelected ? 'border-teal-500/70 bg-teal-500/5' : 'border-[var(--border-soft)]'
+          }`;
+
+          item.innerHTML = `
+            <button type="button" class="flex items-center gap-2.5 text-left min-w-0 cursor-pointer">
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:${cat.color}"></span>
+              <div class="truncate">
+                <span class="font-bold text-sm">${cat.name}</span>
+                <span class="text-xs text-[var(--text-muted)] ml-1.5">(${cat.holdings.length} items • ${pct.toFixed(1)}%)</span>
+              </div>
+            </button>
+            <div class="flex items-center gap-2 self-end sm:self-center">
+              <span class="text-xs text-[var(--text-muted)]">₹</span>
+              <input
+                type="number"
+                min="0"
+                step="1000"
+                value="${val}"
+                aria-label="Total sleeve allocation for ${cat.name}"
+                class="w-32 px-2.5 py-1.5 rounded-lg text-xs font-bold text-right bg-[var(--bg-subtle)] border border-[var(--border-soft)] focus:outline-none focus:border-teal-500"
+              />
+            </div>
+          `;
+
+          item.querySelector('button').addEventListener('click', () => {
+            state.selectedCategoryId = cat.id;
+            if (cat.holdings.length > 0) state.selectedHoldingId = cat.holdings[0].id;
+            saveState();
+            renderAll();
+          });
+
+          const sleeveInput = item.querySelector('input');
+          sleeveInput.addEventListener('change', (e) => {
+            const targetTotal = Math.max(0, Number(e.target.value) || 0);
+            if (cat.holdings.length === 0) return;
+            const currentSum = getCategoryTotal(cat);
+            if (currentSum > 0) {
+              // Scale existing holdings proportionally
+              let running = 0;
+              cat.holdings.forEach((h, idx) => {
+                if (idx === cat.holdings.length - 1) {
+                  h.amount = Math.max(0, Math.round(targetTotal - running));
+                } else {
+                  const scaled = Math.round((h.amount / currentSum) * targetTotal);
+                  h.amount = scaled;
+                  running += scaled;
+                }
+              });
+            } else {
+              const equalShare = Math.round(targetTotal / cat.holdings.length);
+              cat.holdings.forEach((h) => {
+                h.amount = equalShare;
+              });
+            }
+            saveState();
+            renderAll();
+          });
+
+          container.appendChild(item);
+        });
+      }
+
+      function renderKPIs(grandTotal) {
+        const stockCount = getCoreStockCount();
+        const stockTotal = getCoreStockTotal();
+        const avgPos = stockCount > 0 ? Math.round(stockTotal / stockCount) : 0;
+
+        const etfCat = state.categories.find((c) => c.id === 'etf_sleeve');
+        const pennyCat = state.categories.find((c) => c.id === 'penny_sleeve');
+        const finCat = state.categories.find((c) => c.id === 'financials');
+
+        const etfVal = etfCat ? getCategoryTotal(etfCat) : 0;
+        const pennyVal = pennyCat ? getCategoryTotal(pennyCat) : 0;
+        const finVal = finCat ? getCategoryTotal(finCat) : 0;
+        const finPct = grandTotal > 0 ? (finVal / grandTotal) * 100 : 0;
+
+        document.getElementById('kpiTotal').textContent = formatINR(grandTotal);
+        document.getElementById('kpiStockCount').textContent = `${stockCount} Stocks`;
+        document.getElementById('kpiAvgPosition').textContent = `Avg ${formatINR(avgPos)} per stock (${formatINR(stockTotal)})`;
+        document.getElementById('kpiEtf').textContent = formatINR(etfVal);
+        document.getElementById('kpiPenny').textContent = formatINR(pennyVal);
+        document.getElementById('sumSleevesDisplay').textContent = formatINR(grandTotal);
+
+        const slider = document.getElementById('finSlider');
+        const clampedPct = Math.min(35, Math.max(15, Math.round(finPct)));
+        slider.value = String(clampedPct);
+        document.getElementById('finWeightBadge').textContent = `${finPct.toFixed(1)}%`;
+        document.getElementById('finAmountLabel').textContent = formatINR(finVal);
+      }
+
+      function renderAll() {
+        const grandTotal = getGrandTotal();
+        renderKPIs(grandTotal);
+        renderDoughnut(grandTotal);
+        renderDetailCard(grandTotal);
+        renderAllSleevesEditor(grandTotal);
+      }
+
+      // Financials Slider: adjusts Financials sleeve target % of ₹5,00,000 and scales other core equity sleeves
+      document.getElementById('finSlider').addEventListener('input', (e) => {
+        const targetPct = Number(e.target.value) || 25;
+        const baseCorpus = 500000;
+        const newFinTotal = Math.round((targetPct / 100) * baseCorpus);
+
+        const finCat = state.categories.find((c) => c.id === 'financials');
+        if (finCat && finCat.holdings.length > 0) {
+          const curFin = getCategoryTotal(finCat);
+          if (curFin > 0) {
+            let acc = 0;
+            finCat.holdings.forEach((h, i) => {
+              if (i === finCat.holdings.length - 1) {
+                h.amount = Math.max(0, newFinTotal - acc);
+              } else {
+                const s = Math.round((h.amount / curFin) * newFinTotal);
+                h.amount = s;
+                acc += s;
+              }
+            });
+          } else {
+            finCat.holdings[0].amount = newFinTotal;
+          }
+        }
+
+        // Keep other equity sectors balanced around ₹4,50,000 - newFinTotal
+        const otherEquityCats = state.categories.filter(
+          (c) => !['financials', 'etf_sleeve', 'penny_sleeve'].includes(c.id)
+        );
+        const remainingEquityBudget = Math.max(0, 450000 - newFinTotal);
+        const curOtherSum = otherEquityCats.reduce((sum, c) => sum + getCategoryTotal(c), 0);
+
+        if (curOtherSum > 0 && otherEquityCats.length > 0) {
+          otherEquityCats.forEach((cat) => {
+            const catCur = getCategoryTotal(cat);
+            const catTarget = Math.round((catCur / curOtherSum) * remainingEquityBudget);
+            if (catCur > 0 && cat.holdings.length > 0) {
+              let r = 0;
+              cat.holdings.forEach((h, idx) => {
+                if (idx === cat.holdings.length - 1) {
+                  h.amount = Math.max(0, catTarget - r);
+                } else {
+                  const val = Math.round((h.amount / catCur) * catTarget);
+                  h.amount = val;
+                  r += val;
+                }
+              });
+            }
+          });
+        }
+
+        saveState();
+        renderAll();
+      });
+
+      // Add Holding to Selected Sleeve
+      document.getElementById('btnAddHolding').addEventListener('click', () => {
+        const cat = state.categories.find((c) => c.id === state.selectedCategoryId) || state.categories[0];
+        if (!cat) return;
+        const idx = cat.holdings.length + 1;
+        const newId = `${cat.id}_custom_${Date.now()}`;
+        const newHolding = {
+          id: newId,
+          ticker: `PICK${idx}`,
+          name: `Custom Pick #${idx}`,
+          cap: 'Mid/Small Cap',
+          amount: 10000,
+          thesis: 'Custom added holding—edit its rupee allocation on the right or update its thesis in your notes.'
+        };
+        cat.holdings.push(newHolding);
+        state.selectedHoldingId = newId;
+        saveState();
+        renderAll();
+        showBanner(`Added ${newHolding.ticker} (₹10,000) to ${cat.name}.`);
+      });
+
+      // Presets & Reset
+      document.getElementById('btnPreset15').addEventListener('click', () => {
+        state = createDefaultState();
+        saveState();
+        renderAll();
+        showBanner('Applied 15-Stock Core + ₹42,500 ETF + ₹7,500 (1.5%) Penny Sleeve.');
+      });
+
+      document.getElementById('btnPreset12').addEventListener('click', () => {
+        state = create12StockPreset();
+        saveState();
+        renderAll();
+        showBanner('Applied concentrated 12-Stock Core + ₹42,500 ETF + ₹7,500 (1.5%) Penny Sleeve.');
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => {
+        state = createDefaultState();
+        saveState();
+        renderAll();
+        showBanner('Reset portfolio back to default ₹5,00,000 layout.');
+      });
+
+      document.getElementById('btnClearSelection').addEventListener('click', () => {
+        state.selectedCategoryId = null;
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('btnDismissBanner').addEventListener('click', () => {
+        document.getElementById('statusBanner').classList.add('hidden');
+      });
+
+      // Theme Toggle
+      function applyTheme(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+        try {
+          localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+        } catch (_) {}
+      }
+
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme(savedTheme ? savedTheme === 'dark' : prefersDark);
+
+      document.getElementById('btnThemeToggle').addEventListener('click', () => {
+        applyTheme(!document.documentElement.classList.contains('dark'));
+      });
+
+      // Export Standalone HTML File
+      document.getElementById('btnDownloadHtml').addEventListener('click', () => {
+        try {
+          const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+          const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'r5l-portfolio-sleeve-explorer.html';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showBanner('Exported standalone r5l-portfolio-sleeve-explorer.html file.');
+        } catch (err) {
+          console.error('Export failed:', err);
+          showBanner('Could not trigger download in this frame—use your browser Save/Print option.');
+        }
+      });
+
+      // Initial render
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
